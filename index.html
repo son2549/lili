@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>花蓮午餐與在地食農知識庫 | 向量互動學習作品</title>
+
+  <!-- Google Material Symbols Outlined -->
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=casino,check_circle,eco,lightbulb,location_on,menu_book,payments,quiz,restaurant"
+  />
+
+  <style>
+    :root {
+      --navy: #0f233a;
+      --navy-card: rgba(20, 44, 71, 0.9);
+      --gold: #c29b38;
+      --gold-light: #e5c366;
+      --emerald: #38b2ac;
+      --coral: #e06c75;
+      --text-light: #ffffff;
+      --text-muted: rgba(255, 255, 255, 0.76);
+      --border-subtle: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--navy);
+      color: var(--text-light);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+      overflow-x: hidden;
+    }
+
+    /* 1. Canvas 深藍微光粒子背景 */
+    #starfield-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+      text-align: center;
+    }
+
+    .top-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      background: rgba(194, 155, 56, 0.15);
+      border: 1px solid rgba(194, 155, 56, 0.45);
+      color: var(--gold-light);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.75rem;
+    }
+
+    .top-badge .material-symbols-outlined {
+      font-size: 16px;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 4vw, 1.95rem);
+      letter-spacing: 0.05em;
+      margin-bottom: 0.35rem;
+    }
+
+    .subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    /* 三模式切換分頁 */
+    .mode-tabs {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 0.35rem;
+      border-radius: 14px;
+      margin-bottom: 1.25rem;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.5rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .mode-tab .material-symbols-outlined {
+      font-size: 18px;
+    }
+
+    .mode-tab.active {
+      background: var(--gold);
+      color: var(--navy);
+    }
+
+    /* 類別篩選標籤列 */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.45rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .filter-chip {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-chip:hover {
+      border-color: var(--gold);
+      color: var(--text-light);
+    }
+
+    .filter-chip.active {
+      background: rgba(194, 155, 56, 0.25);
+      border-color: var(--gold);
+      color: var(--gold-light);
+      font-weight: 700;
+    }
+
+    /* 2. clip-path 現代斜切海報卡片 */
+    .poster-card {
+      background: var(--navy-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% calc(100% - 26px),
+        calc(100% - 26px) 100%,
+        0 100%
+      );
+      border-radius: 18px 18px 0 18px;
+      padding: 1.75rem 1.55rem 2rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38);
+      text-align: left;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* --- 模式一：抽籤模式樣式 --- */
+    .card-header-center {
+      text-align: center;
+      margin-bottom: 1.15rem;
+    }
+
+    .card-visual {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 0.85rem;
+      border-radius: 50%;
+      background: rgba(194, 155, 56, 0.14);
+      border: 2px solid var(--gold);
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .poster-card.is-decided .card-visual {
+      border-color: var(--emerald);
+      background: rgba(56, 178, 172, 0.16);
+    }
+
+    .food-svg {
+      width: 30px;
+      height: 30px;
+      color: var(--gold-light);
+    }
+
+    .check-svg {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      opacity: 0;
+    }
+
+    .check-path {
+      fill: none;
+      stroke: var(--emerald);
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 67;
+      stroke-dashoffset: 67;
+    }
+
+    .poster-card.is-decided .food-svg {
+      opacity: 0;
+    }
+
+    .poster-card.is-decided .check-svg {
+      opacity: 1;
+    }
+
+    .poster-card.is-decided .check-path {
+      animation: draw-check 0.55s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    }
+
+    @keyframes draw-check {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .category-tag {
+      font-size: 0.78rem;
+      color: var(--gold-light);
+      letter-spacing: 0.08em;
+      margin-bottom: 0.25rem;
+    }
+
+    .shop-name {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .shop-dish {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* 食材知識小卡區塊 */
+    .ingredient-box {
+      background: rgba(56, 178, 172, 0.1);
+      border: 1px solid rgba(56, 178, 172, 0.32);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .ingredient-header {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--emerald);
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+    }
+
+    .ingredient-header .material-symbols-outlined {
+      font-size: 18px;
+    }
+
+    .ingredient-desc {
+      font-size: 0.83rem;
+      color: rgba(255, 255, 255, 0.88);
+      line-height: 1.55;
+    }
+
+    /* 211 均衡搭配建議提示 */
+    .pairing-tip {
+      background: rgba(194, 155, 56, 0.1);
+      border-left: 3px solid var(--gold);
+      padding: 0.65rem 0.85rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.82rem;
+      color: var(--gold-light);
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+
+    /* SVG 營養比例橫條動畫 */
+    .nutrition-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 62px 1fr 38px;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .bar-svg {
+      width: 100%;
+      height: 8px;
+      display: block;
+    }
+
+    .bar-bg {
+      stroke: rgba(255, 255, 255, 0.12);
+      stroke-width: 8;
+      stroke-linecap: round;
+    }
+
+    .bar-fill {
+      stroke: var(--gold);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 200;
+      stroke-dashoffset: 200;
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-fill.emerald {
+      stroke: var(--emerald);
+    }
+
+    .meta-list {
+      list-style: none;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .meta-item .material-symbols-outlined {
+      font-size: 18px;
+      color: var(--gold);
+    }
+
+    /* --- 模式二：在地食材圖鑑樣式（5 種食材 + 極簡 SVG） --- */
+    .glossary-intro {
+      font-size: 0.84rem;
+      color: var(--gold-light);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.8rem;
+      max-height: 430px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 0.9rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .glossary-item:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+
+    .glossary-svg {
+      width: 40px;
+      height: 40px;
+      color: var(--emerald);
+      flex-shrink: 0;
+      transition: color 0.3s ease, transform 0.3s ease;
+    }
+
+    .glossary-item:hover .glossary-svg {
+      color: var(--gold);
+      transform: scale(1.1);
+    }
+
+    .glossary-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-light);
+      margin-bottom: 0.25rem;
+    }
+
+    .glossary-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .glossary-origin {
+      font-size: 0.72rem;
+      color: var(--gold-light);
+      background: rgba(194, 155, 56, 0.16);
+      padding: 0.12rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .glossary-season {
+      font-size: 0.72rem;
+      color: var(--emerald);
+      background: rgba(56, 178, 172, 0.16);
+      padding: 0.12rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .glossary-text {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* --- 模式三：食農知識互動小測驗 --- */
+    .quiz-progress {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--gold-light);
+      margin-bottom: 0.75rem;
+    }
+
+    .quiz-question {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 1rem;
+      color: var(--text-light);
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-light);
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .quiz-opt:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: rgba(194, 155, 56, 0.12);
+    }
+
+    .quiz-opt.correct {
+      border-color: var(--emerald);
+      background: rgba(56, 178, 172, 0.22);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .quiz-opt.wrong {
+      border-color: var(--coral);
+      background: rgba(224, 108, 117, 0.18);
+      opacity: 0.8;
+    }
+
+    .quiz-feedback {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 0.85rem;
+      font-size: 0.83rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .quiz-feedback strong {
+      color: var(--gold-light);
+    }
+
+    /* 主行動按鈕 */
+    .action-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--gold) 0%, #d6af49 100%);
+      color: var(--navy);
+      border: none;
+      border-radius: 14px;
+      padding: 0.88rem 1.5rem;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 10px 25px rgba(194, 155, 56, 0.28);
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.75;
+      cursor: wait;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .poster-card.is-decided .check-path {
+        stroke-dashoffset: 0;
+        animation: none;
+      }
+      .bar-fill {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="starfield-canvas" aria-hidden="true"></canvas>
+
+  <main class="app-container">
+    <div class="top-badge">
+      <span class="material-symbols-outlined" aria-hidden="true">eco</span>
+      <span>HUALIEN FOOD &amp; AGRI-KNOWLEDGE</span>
+    </div>
+
+    <h1>花蓮午餐與在地食農知識庫</h1>
+    <p class="subtitle">結合在地食材履歷、營養分析與互動小測驗的學習指南</p>
+
+    <!-- 三模式切換按鈕 -->
+    <div class="mode-tabs" role="tablist" aria-label="功能模式切換">
+      <button type="button" class="mode-tab active" id="tab-draw" role="tab" aria-selected="true">
+        <span class="material-symbols-outlined" aria-hidden="true">casino</span>
+        <span>午餐抽籤</span>
+      </button>
+      <button type="button" class="mode-tab" id="tab-learn" role="tab" aria-selected="false">
+        <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+        <span>食材圖鑑 (5)</span>
+      </button>
+      <button type="button" class="mode-tab" id="tab-quiz" role="tab" aria-selected="false">
+        <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
+        <span>食農挑戰</span>
+      </button>
+    </div>
+
+    <!-- ==================== 模式一：午餐抽籤機 ==================== -->
+    <div id="view-draw">
+      <div class="filter-bar" role="group" aria-label="餐點類型篩選">
+        <button type="button" class="filter-chip active" data-category="all">全部隨機</button>
+        <button type="button" class="filter-chip" data-category="在地小吃">在地小吃</button>
+        <button type="button" class="filter-chip" data-category="麵食飯類">麵食飯類</button>
+        <button type="button" class="filter-chip" data-category="異國輕食">異國輕食</button>
+      </div>
+
+      <section class="poster-card" id="result-card" aria-live="polite">
+        <div class="card-header-center">
+          <div class="card-visual">
+            <svg class="food-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 11h18M5 11a7 7 0 0 0 14 0M12 4v3M8 5v2M16 5v2M9 18h6" />
+            </svg>
+            <svg class="check-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="check-path" d="M 24 52 L 42 70 L 76 32" />
+            </svg>
+          </div>
+          <div class="category-tag" id="shop-category">READY TO PICK</div>
+          <h2 class="shop-name" id="shop-name">今天想探索哪道花蓮料理？</h2>
+          <p class="shop-dish" id="shop-dish">按下抽籤按鈕，認識料理背後的在地風土食材與營養密碼！</p>
+        </div>
+
+        <!-- 關鍵食材學習卡片 -->
+        <div class="ingredient-box">
+          <div class="ingredient-header">
+            <span class="material-symbols-outlined" aria-hidden="true">eco</span>
+            <span id="ing-title">風土食材亮點：花蓮縱谷純淨農產</span>
+          </div>
+          <p class="ingredient-desc" id="ing-desc">
+            花蓮擁有中央山脈與海岸山脈夾峙的潔淨水源與太平洋黑潮漁場，孕育出多元且低碳足跡的在地食材。
+          </p>
+        </div>
+
+        <!-- 211 餐盤均衡搭配建議 -->
+        <div class="pairing-tip" id="pairing-tip">
+          💡 <strong>營養師搭配建議：</strong>選擇餐點時可參考「211 餐盤原則」（2 份蔬菜、1 份蛋白質、1 份全穀雜糧），讓下午上課精神更集中！
+        </div>
+
+        <!-- SVG 營養均衡度進度條 -->
+        <div class="nutrition-bars" aria-label="餐點營養比例預估">
+          <div class="bar-row">
+            <span>能量碳水</span>
+            <svg class="bar-svg" viewBox="0 0 200 8" aria-hidden="true">
+              <line class="bar-bg" x1="4" y1="4" x2="196" y2="4" />
+              <line class="bar-fill" id="bar-carb" x1="4" y1="4" x2="196" y2="4" />
+            </svg>
+            <span id="val-carb">--%</span>
+          </div>
+          <div class="bar-row">
+            <span>優質蛋白</span>
+            <svg class="bar-svg" viewBox="0 0 200 8" aria-hidden="true">
+              <line class="bar-bg" x1="4" y1="4" x2="196" y2="4" />
+              <line class="bar-fill emerald" id="bar-protein" x1="4" y1="4" x2="196" y2="4" />
+            </svg>
+            <span id="val-protein">--%</span>
+          </div>
+          <div class="bar-row">
+            <span>膳食纖維</span>
+            <svg class="bar-svg" viewBox="0 0 200 8" aria-hidden="true">
+              <line class="bar-bg" x1="4" y1="4" x2="196" y2="4" />
+              <line class="bar-fill emerald" id="bar-fiber" x1="4" y1="4" x2="196" y2="4" />
+            </svg>
+            <span id="val-fiber">--%</span>
+          </div>
+        </div>
+
+        <ul class="meta-list">
+          <li class="meta-item">
+            <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+            <span id="shop-area">花蓮市區 / 介仁校區周邊</span>
+          </li>
+          <li class="meta-item">
+            <span class="material-symbols-outlined" aria-hidden="true">payments</span>
+            <span id="shop-price">預算區間：$65 – $280</span>
+          </li>
+        </ul>
+      </section>
+
+      <button type="button" class="action-btn" id="draw-btn">
+        <span class="material-symbols-outlined" aria-hidden="true">casino</span>
+        <span id="draw-btn-text">開始星空抽籤</span>
+      </button>
+    </div>
+
+    <!-- ==================== 模式二：在地食材知識圖鑑 ==================== -->
+    <div id="view-learn" class="hidden">
+      <section class="poster-card">
+        <div class="glossary-intro">
+          <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+          <span>滑鼠移過左側向量圖示可觀察互動變色，認識花蓮五大代表物產：</span>
+        </div>
+
+        <div class="glossary-grid">
+          <!-- 食材 1：富里／玉里契作香米 -->
+          <article class="glossary-item">
+            <svg class="glossary-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 21V7" />
+              <path d="M12 7c-2.5 0-4.5-1.5-4.5-4 2.5 0 4.5 1.5 4.5 4z" />
+              <path d="M12 11c2.5 0 4.5-1.5 4.5-4-2.5 0-4.5 1.5-4.5 4z" />
+              <path d="M12 15c-2.5 0-4.5-1.5-4.5-4 2.5 0 4.5 1.5 4.5 4z" />
+            </svg>
+            <div>
+              <h2 class="glossary-title">1. 花東縱谷有機香米</h2>
+              <div class="glossary-badges">
+                <span class="glossary-origin">產地：花蓮富里 / 玉里</span>
+                <span class="glossary-season">盛產：6月、11月（兩期作）</span>
+              </div>
+              <p class="glossary-text">引用秀姑巒溪純淨水源灌溉，日夜溫差大讓米粒飽滿 Q 彈，富含天然抗性澱粉、維生素 B 群與膳食纖維。</p>
+            </div>
+          </article>
+
+          <!-- 食材 2：七星潭定置漁場魚獲 -->
+          <article class="glossary-item">
+            <svg class="glossary-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12c3.5-4 8.5-5 14-2l4-3v10l-4-3c-5.5 3-10.5 2-14-2z" />
+              <circle cx="7" cy="11.5" r="0.8" fill="currentColor" />
+            </svg>
+            <div>
+              <h2 class="glossary-title">2. 七星潭永續定置漁獲（鬼頭刀／鰹魚）</h2>
+              <div class="glossary-badges">
+                <span class="glossary-origin">產地：花蓮新城七星潭</span>
+                <span class="glossary-season">盛產：春末至秋季</span>
+              </div>
+              <p class="glossary-text">採用友善海洋的被動式定置網漁法，不破壞海底生態；現撈鬼頭刀與鰹魚低脂高蛋白，富含 Omega-3 与 DHA。</p>
+            </div>
+          </article>
+
+          <!-- 食材 3：吉安三寶—龍鬚菜與芋頭 -->
+          <article class="glossary-item">
+            <svg class="glossary-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z" />
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+            </svg>
+            <div>
+              <h2 class="glossary-title">3. 吉安鄉無毒龍鬚菜與檳榔心芋</h2>
+              <div class="glossary-badges">
+                <span class="glossary-origin">產地：花蓮吉安鄉</span>
+                <span class="glossary-season">盛產：全年（秋冬芋頭最鬆軟）</span>
+              </div>
+              <p class="glossary-text">龍鬚菜生命力強、幾乎無需農藥，富含鐵質與非水溶性纖維；吉安芋頭則提供優質慢釋放複合碳水化合物。</p>
+            </div>
+          </article>
+
+          <!-- 食材 4：舞鶴蜜香紅茶（新增極簡茶杯 SVG） -->
+          <article class="glossary-item">
+            <svg class="glossary-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-4z" />
+              <path d="M16 11h2a2 2 0 0 1 0 4h-2" />
+              <path d="M8 5c0 1.5 1.5 1.5 1.5 3M12 5c0 1.5 1.5 1.5 1.5 3" />
+            </svg>
+            <div>
+              <h2 class="glossary-title">4. 瑞穗舞鶴蜜香紅茶</h2>
+              <div class="glossary-badges">
+                <span class="glossary-origin">產地：花蓮瑞穗舞鶴台地</span>
+                <span class="glossary-season">盛產：夏季（小綠葉蟬著涎）</span>
+              </div>
+              <p class="glossary-text">堅持無農藥自然農法，茶葉經小綠葉蟬吸食後產生天然「茉莉花與熟果蜜香」，富含茶多酚且不傷胃。</p>
+            </div>
+          </article>
+
+          <!-- 食材 5：鶴岡文旦柚與百花蜜（新增極簡水滴花蜜 SVG） -->
+          <article class="glossary-item">
+            <svg class="glossary-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3c-4 5.2-6 8.3-6 11.5a6 6 0 0 0 12 0C18 11.3 16 8.2 12 3z" />
+              <path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5" />
+            </svg>
+            <div>
+              <h2 class="glossary-title">5. 瑞穗鶴岡文旦柚與柚花蜜</h2>
+              <div class="glossary-badges">
+                <span class="glossary-origin">產地：花蓮瑞穗鶴岡</span>
+                <span class="glossary-season">盛產：3月花蜜 / 9月中秋文旦</span>
+              </div>
+              <p class="glossary-text">老欉文旦果肉細緻多汁、富含維生素 C；春季柚花盛開時採收的單一花種蜂蜜，帶清雅柑橘花香。</p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== 模式三：食農知識互動小測驗 ==================== -->
+    <div id="view-quiz" class="hidden">
+      <section class="poster-card" id="quiz-card">
+        <div class="quiz-progress">
+          <span id="quiz-step">第 1 題 / 共 3 題</span>
+          <span id="quiz-score">目前得分：0 分</span>
+        </div>
+
+        <h2 class="quiz-question" id="quiz-question">載入題目中...</h2>
+
+        <div class="quiz-options" id="quiz-options"></div>
+
+        <div class="quiz-feedback hidden" id="quiz-feedback"></div>
+
+        <button type="button" class="action-btn hidden" id="quiz-next-btn">
+          <span>下一題</span>
+        </button>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /* ==========================================================
+       1. Canvas 深藍微光粒子背景
+       ========================================================== */
+    const starfield = (() => {
+      const canvas = document.getElementById('starfield-canvas');
+      const ctx = canvas.getContext('2d');
+      const PARTICLE_COUNT = 50;
+      const COLORS = ['255, 255, 255', '194, 155, 56'];
+      let width = 0, height = 0, dpr = 1, particles = [], speedMultiplier = 1;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      class Particle {
+        constructor(randomY = true) { this.reset(randomY); }
+        reset(randomY = false) {
+          this.x = Math.random() * width;
+          this.y = randomY ? Math.random() * height : height + 10;
+          this.radius = Math.random() * 2 + 1;
+          this.baseSpeedY = Math.random() * 0.4 + 0.15;
+          this.driftX = (Math.random() - 0.5) * 0.18;
+          this.alpha = Math.random() * 0.45 + 0.2;
+          this.rgb = Math.random() < 0.45 ? COLORS[1] : COLORS[0];
+        }
+        update() {
+          this.y -= this.baseSpeedY * speedMultiplier;
+          this.x += this.driftX;
+          if (this.y < -10) this.reset(false);
+          if (this.x < -10) this.x = width + 10;
+          if (this.x > width + 10) this.x = -10;
+        }
+        draw() {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${this.rgb}, ${this.alpha})`;
+          ctx.fill();
+        }
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, width, height);
+        particles.forEach(p => { p.update(); p.draw(); });
+        requestAnimationFrame(loop);
+      }
+
+      resize();
+      particles = Array.from({ length: PARTICLE_COUNT }, () => new Particle(true));
+      reduceMotion ? particles.forEach(p => p.draw()) : loop();
+      window.addEventListener('resize', resize);
+
+      return { setBoost(active) { speedMultiplier = active ? 7 : 1; } };
+    })();
+
+    /* ==========================================================
+       2. 餐點、食材知識與 211 搭配資料庫
+       ========================================================== */
+    const LUNCH_DATA = [
+      {
+        name: '液香扁食 / 戴記扁食',
+        category: '在地小吃',
+        dish: '皮薄餡鮮的豬肉扁食湯，搭配芹菜珠與油蔥清湯',
+        ingTitle: '核心食材：花蓮溫體豬後腿肉＋吉安新鮮芹菜',
+        ingDesc: '選用花蓮在地飼養溫體豬後腿肉，油脂比例低、富含優質蛋白質與維生素 B1；湯頭加入吉安芹菜提香並補充鉀離子。',
+        pairing: '💡 <strong>均衡加分建議：</strong>扁食偏重蛋白質與澱粉，建議加點一份「燙青菜」補足膳食纖維！',
+        nutrition: { carb: 55, protein: 78, fiber: 35 },
+        area: '花蓮市中華路 / 信義街',
+        price: '約 $80 – $100'
+      },
+      {
+        name: '單一純賣雞湯小卷米粉',
+        category: '麵食飯類',
+        dish: '乳白濃郁雞高湯搭配整隻鮮甜小卷與粗米粉',
+        ingTitle: '核心食材：東海岸現撈小卷＋慢熬老母雞高湯',
+        ingDesc: '小卷富含牛磺酸與低脂海洋蛋白質，搭配在來米製成的無麩質粗米粉，提供穩定能量且不易造成腸胃負擔。',
+        pairing: '💡 <strong>均衡加分建議：</strong>湯頭鮮美但鈉含量較高，建議搭配無糖舞鶴蜜香紅茶解膩並幫助代謝。',
+        nutrition: { carb: 70, protein: 82, fiber: 40 },
+        area: '花蓮市中美路',
+        price: '約 $120 – $150'
+      },
+      {
+        name: '家咖哩 Jiacurry',
+        category: '異國輕食',
+        dish: '南洋椰香辣味咖哩搭配花蓮契作有機香米飯',
+        ingTitle: '核心食材：花蓮小農有機薑黃＋玉里契作香米',
+        ingDesc: '與花蓮在地小農契作無毒薑黃、南薑與香茅熬煮醬汁，薑黃素具備天然抗氧化力；搭配全穀香米，實踐低碳食物里程。',
+        pairing: '💡 <strong>均衡加分建議：</strong>咖哩醬汁熱量較豐富，米飯適量即可，可多攝取隨餐附上的烤時蔬與豆腐。',
+        nutrition: { carb: 80, protein: 68, fiber: 60 },
+        area: '花蓮市中美路',
+        price: '約 $220 – $300'
+      },
+      {
+        name: '介仁校區周邊健康舒肥餐盒',
+        category: '麵食飯類',
+        dish: '低溫舒肥嫩雞胸、花蓮紫米飯與三樣清炒時蔬',
+        ingTitle: '核心食材：吉安龍鬚菜＋花東黑糯紫米',
+        ingDesc: '紫米外殼保留豐富花青素與膳食纖維；搭配吉安無毒龍鬚菜與水煮蛋，是營養最均衡、符合 211 餐盤的首選。',
+        pairing: '💡 <strong>均衡加分建議：</strong>這道料理已經非常均衡！進食順序建議「先吃龍鬚菜 → 再吃雞胸肉 → 最後吃紫米飯」，血糖更穩定。',
+        nutrition: { carb: 65, protein: 90, fiber: 85 },
+        area: '花蓮市介仁街周邊',
+        price: '約 $95 – $130'
+      },
+      {
+        name: '周家蒸餃小籠包',
+        category: '在地小吃',
+        dish: '現桿麵皮多汁小籠包＋韭菜蒸餃與酸辣湯',
+        ingTitle: '核心食材：花蓮壽豐新鮮韭菜＋傳統木耳豆腐',
+        ingDesc: '韭菜富含硫化物與胡蘿蔔素，能促進血液循環；酸辣湯中的黑木耳、紅蘿蔔與豆腐則補足植物性蛋白與水溶性纖維。',
+        pairing: '💡 <strong>均衡加分建議：</strong>麵皮類屬於精緻澱粉，建議兩人分食一籠蒸餃，並搭配一碗料多的酸辣湯增加飽足感。',
+        nutrition: { carb: 82, protein: 62, fiber: 48 },
+        area: '花蓮市公正街',
+        price: '約 $70 – $110'
+      }
+    ];
+
+    /* ==========================================================
+       3. 三個分頁模式切換
+       ========================================================== */
+    const tabs = {
+      draw: { btn: document.getElementById('tab-draw'), view: document.getElementById('view-draw') },
+      learn: { btn: document.getElementById('tab-learn'), view: document.getElementById('view-learn') },
+      quiz: { btn: document.getElementById('tab-quiz'), view: document.getElementById('view-quiz') }
+    };
+
+    function switchMode(targetKey) {
+      Object.entries(tabs).forEach(([key, item]) => {
+        const isActive = key === targetKey;
+        item.btn.classList.toggle('active', isActive);
+        item.btn.setAttribute('aria-selected', isActive);
+        item.view.classList.toggle('hidden', !isActive);
+      });
+    }
+
+    tabs.draw.btn.addEventListener('click', () => switchMode('draw'));
+    tabs.learn.btn.addEventListener('click', () => switchMode('learn'));
+    tabs.quiz.btn.addEventListener('click', () => switchMode('quiz'));
+
+    /* ==========================================================
+       4. 抽籤模式邏輯
+       ========================================================== */
+    let selectedCategory = 'all';
+    let isDrawing = false;
+    const cardEl = document.getElementById('result-card');
+    const drawBtn = document.getElementById('draw-btn');
+    const drawBtnText = document.getElementById('draw-btn-text');
+
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        if (isDrawing) return;
+        document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        selectedCategory = chip.dataset.category;
+      });
+    });
+
+    function setBar(barId, valId, percent) {
+      const offset = 192 * (1 - percent / 100);
+      document.getElementById(barId).style.strokeDashoffset = offset;
+      document.getElementById(valId).textContent = `${percent}%`;
+    }
+
+    function renderItem(item, isFinal = false) {
+      document.getElementById('shop-category').textContent = isFinal ? `✨ 今日推薦 · ${item.category}` : `抽籤中 · ${item.category}`;
+      document.getElementById('shop-name').textContent = item.name;
+      document.getElementById('shop-dish').textContent = item.dish;
+      document.getElementById('ing-title').textContent = item.ingTitle;
+      document.getElementById('ing-desc').textContent = item.ingDesc;
+      document.getElementById('pairing-tip').innerHTML = item.pairing;
+      document.getElementById('shop-area').textContent = item.area;
+      document.getElementById('shop-price').textContent = `預算區間：${item.price}`;
+
+      setBar('bar-carb', 'val-carb', item.nutrition.carb);
+      setBar('bar-protein', 'val-protein', item.nutrition.protein);
+      setBar('bar-fiber', 'val-fiber', item.nutrition.fiber);
+    }
+
+    drawBtn.addEventListener('click', () => {
+      if (isDrawing) return;
+      const pool = selectedCategory === 'all'
+        ? LUNCH_DATA
+        : LUNCH_DATA.filter(i => i.category === selectedCategory);
+
+      isDrawing = true;
+      drawBtn.disabled = true;
+      drawBtnText.textContent = '分析在地食材中⋯';
+      cardEl.classList.remove('is-decided');
+      starfield.setBoost(true);
+
+      let count = 0;
+      const timer = setInterval(() => {
+        renderItem(pool[Math.floor(Math.random() * pool.length)], false);
+        count++;
+        if (count >= 14) {
+          clearInterval(timer);
+          const chosen = pool[Math.floor(Math.random() * pool.length)];
+          renderItem(chosen, true);
+          starfield.setBoost(false);
+          void cardEl.getBoundingClientRect();
+          cardEl.classList.add('is-decided');
+          isDrawing = false;
+          drawBtn.disabled = false;
+          drawBtnText.textContent = '再抽一道食材料理';
+        }
+      }, 75);
+    });
+
+    /* ==========================================================
+       5. 食農知識小測驗邏輯（3 題互動問答）
+       ========================================================== */
+    const QUIZ_DATA = [
+      {
+        q: '花蓮瑞穗「舞鶴蜜香紅茶」之所以帶有天然蜂蜜與果香，是因為茶樹在生長過程中經歷了什麼？',
+        options: [
+          'A. 烘焙時加入了鶴岡柚花蜜',
+          'B. 堅持無農藥，經「小綠葉蟬」吸食著涎後產生天然香氣',
+          'C. 灌溉時使用了溫泉水'
+        ],
+        answer: 1,
+        explain: '答對了！因為完全不噴灑農藥，茶園才能吸引「小綠葉蟬」叮咬嫩葉，促使茶樹啟動防禦機制而散發出迷人的天然蜜香。'
+      },
+      {
+        q: '花蓮七星潭常見的「定置網漁法」為什麼被認為是較永續的海洋捕撈方式？',
+        options: [
+          'A. 網目設計讓小魚可游出，且被動等待魚群游入、不破壞海床',
+          'B. 每天只捕撈 10 條魚',
+          'C. 只在冬天進行捕撈'
+        ],
+        answer: 0,
+        explain: '沒錯！定置漁法屬於被動式陷阱漁具，不會像底拖網一樣刮除海底珊瑚與生態，能兼顧漁民生計與海洋資源永續。'
+      },
+      {
+        q: '想讓午餐血糖更平穩、下午上課不打瞌睡，營養師建議的「進食順序」為何？',
+        options: [
+          'A. 白飯或麵條 → 肉類 → 青菜',
+          'B. 甜湯飲料 → 白飯 → 肉類',
+          'C. 膳食纖維（青菜） → 蛋白質（魚肉蛋豆） → 碳水化合物（米飯麵食）'
+        ],
+        answer: 2,
+        explain: '完全正確！先吃富含纖維的蔬菜（如吉安龍鬚菜）墊胃，再吃優質蛋白質，最後吃碳水化合物，能有效減緩血糖上升速度。'
+      }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+
+    const quizStepEl = document.getElementById('quiz-step');
+    const quizScoreEl = document.getElementById('quiz-score');
+    const quizQuestionEl = document.getElementById('quiz-question');
+    const quizOptionsEl = document.getElementById('quiz-options');
+    const quizFeedbackEl = document.getElementById('quiz-feedback');
+    const quizNextBtn = document.getElementById('quiz-next-btn');
+
+    function renderQuiz() {
+      const item = QUIZ_DATA[currentQ];
+      quizStepEl.textContent = `第 ${currentQ + 1} 題 / 共 ${QUIZ_DATA.length} 題`;
+      quizScoreEl.textContent = `目前得分：${score} 分`;
+      quizQuestionEl.textContent = item.q;
+      quizFeedbackEl.classList.add('hidden');
+      quizNextBtn.classList.add('hidden');
+      quizOptionsEl.innerHTML = '';
+
+      item.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quiz-opt';
+        btn.textContent = optText;
+        btn.addEventListener('click', () => handleAnswer(idx, btn));
+        quizOptionsEl.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(selectedIdx, clickedBtn) {
+      const item = QUIZ_DATA[currentQ];
+      const allBtns = quizOptionsEl.querySelectorAll('.quiz-opt');
+      allBtns.forEach(b => (b.disabled = true));
+
+      if (selectedIdx === item.answer) {
+        clickedBtn.classList.add('correct');
+        score += 100;
+        quizScoreEl.textContent = `目前得分：${score} 分`;
+        quizFeedbackEl.innerHTML = `<strong>🎉 回答正確！</strong> ${item.explain}`;
+      } else {
+        clickedBtn.classList.add('wrong');
+        allBtns[item.answer].classList.add('correct');
+        quizFeedbackEl.innerHTML = `<strong>💡 知識補充：</strong> ${item.explain}`;
+      }
+
+      quizFeedbackEl.classList.remove('hidden');
+      quizNextBtn.classList.remove('hidden');
+      quizNextBtn.querySelector('span').textContent =
+        currentQ < QUIZ_DATA.length - 1 ? '下一題' : '查看總結 / 重新挑戰';
+    }
+
+    quizNextBtn.addEventListener('click', () => {
+      if (currentQ < QUIZ_DATA.length - 1) {
+        currentQ++;
+        renderQuiz();
+      } else {
+        currentQ = 0;
+        score = 0;
+        renderQuiz();
+      }
+    });
+
+    renderQuiz();
+  </script>
+</body>
+</html>
